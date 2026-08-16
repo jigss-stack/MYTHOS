@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04050a">
+<title>MYTHOS — Your intelligence. Reimagined.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   MYTHOS — Design tokens
+   Palette: void black, glass panels, violet + teal aurora accents
+   Type: Cinzel (oracle display) / Sora (UI) / Space Mono (HUD data)
+   ============================================================ */
+:root{
+  --void:#04050a;
+  --void-2:#080a13;
+  --panel: rgba(16,19,32,0.5);
+  --panel-border: rgba(155,123,255,0.18);
+  --ink:#e9ecf5;
+  --ink-dim:#8791a8;
+  --ink-faint:#4d5568;
+  --violet:#9b7bff;
+  --violet-soft: rgba(155,123,255,0.35);
+  --teal:#2fe8d6;
+  --teal-soft: rgba(47,232,214,0.35);
+  --amber:#ffb86b;
+  --danger:#ff6b7d;
+  --font-display:'Cinzel', serif;
+  --font-ui:'Sora', sans-serif;
+  --font-mono:'Space Mono', monospace;
+  --ease: cubic-bezier(.22,.9,.32,1);
+}
+
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+
+html,body{
+  height:100%;
+  background:var(--void);
+  color:var(--ink);
+  font-family:var(--font-ui);
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+
+body{
+  position:relative;
+  width:100%;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ---------- HUD backdrop ---------- */
+.hud-grid{
+  position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(155,123,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(155,123,255,0.05) 1px, transparent 1px);
+  background-size:42px 42px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, black 10%, transparent 78%);
+  animation: gridDrift 60s linear infinite;
+}
+@keyframes gridDrift{
+  from{background-position:0 0, 0 0;}
+  to{background-position:42px 84px, 42px 84px;}
+}
+.hud-vignette{
+  position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 20%, rgba(9,10,20,0) 0%, var(--void) 92%),
+    radial-gradient(ellipse 120% 90% at 50% 100%, var(--void-2) 0%, transparent 55%);
+}
+.hud-noise{
+  position:fixed; inset:0; z-index:2; pointer-events:none; opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Layout shell ---------- */
+.app{
+  position:relative; z-index:5;
+  display:flex; flex-direction:column;
+  width:100%; height:100%;
+}
+
+/* ---------- Header ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: max(16px, env(safe-area-inset-top)) 20px 10px;
+  flex-shrink:0;
+}
+.brand{
+  display:flex; flex-direction:column; gap:2px; line-height:1;
+}
+.brand .mark{
+  font-family:var(--font-display);
+  font-size:22px; font-weight:600;
+  letter-spacing:0.32em;
+  background:linear-gradient(90deg, #fff 0%, var(--violet) 55%, var(--teal) 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.brand .tagline{
+  font-family:var(--font-mono);
+  font-size:9.5px; letter-spacing:0.14em; text-transform:lowercase;
+  color:var(--ink-faint);
+  margin-top:4px;
+}
+.icon-btn{
+  width:40px; height:40px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color:var(--ink-dim);
+  cursor:pointer;
+  transition: all .25s var(--ease);
+}
+.icon-btn:active{ transform:scale(0.92); }
+.icon-btn svg{ width:18px; height:18px; }
+.icon-btn.active{ color:var(--teal); border-color:var(--teal-soft); box-shadow:0 0 16px rgba(47,232,214,.25); }
+
+/* ---------- Stage / Core ---------- */
+.stage{
+  position:relative;
+  flex:1;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  min-height:0;
+  padding:0 20px;
+}
+
+.core-wrap{
+  position:relative;
+  width:min(74vw, 340px);
+  height:min(74vw, 340px);
+  display:flex; align-items:center; justify-content:center;
+}
+
+.ring{
+  position:absolute;
+  border-radius:50%;
+  border:1px solid var(--panel-border);
+  transition: box-shadow .6s var(--ease), border-color .6s var(--ease);
+}
+.ring--outer{ inset:0; border-style:dashed; border-color:rgba(155,123,255,.14); animation: spin 60s linear infinite; }
+.ring--mid{ inset:9%; border-color:rgba(47,232,214,.16); animation: spin 40s linear infinite reverse; }
+.ring--inner{ inset:19%; border-color:rgba(155,123,255,.22); animation: spin 26s linear infinite; }
+
+/* astrolabe tick marks — signature detail */
+.ticks{ position:absolute; inset:9%; border-radius:50%; animation: spin 40s linear infinite reverse; }
+.ticks i{
+  position:absolute; left:50%; top:2px; width:1px; height:8px;
+  background:var(--ink-faint); transform-origin:50% calc(50vw);
+  opacity:.5;
+}
+
+.orbit{
+  position:absolute; inset:0; border-radius:50%;
+  animation: spin 14s linear infinite;
+}
+.orbit .particle{
+  position:absolute; top:-3px; left:50%;
+  width:5px; height:5px; margin-left:-2.5px;
+  border-radius:50%;
+  background: var(--teal);
+  box-shadow:0 0 10px 2px var(--teal-soft);
+}
+.orbit--b{ animation-duration:9s; animation-direction:reverse; }
+.orbit--b .particle{ background:var(--violet); box-shadow:0 0 10px 2px var(--violet-soft); top:auto; bottom:-3px;}
+.orbit--c{ animation-duration:20s; }
+.orbit--c .particle{ width:3px; height:3px; margin-left:-1.5px; opacity:.7; }
+
+.core-core{
+  position:relative;
+  width:46%; height:46%;
+  border-radius:50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0%, var(--violet) 30%, #4b2fb0 62%, transparent 78%);
+  box-shadow:
+    0 0 30px 6px var(--violet-soft),
+    0 0 70px 18px rgba(155,123,255,.18),
+    inset 0 0 30px rgba(255,255,255,.25);
+  animation: corePulse 4.2s ease-in-out infinite;
+  transition: filter .5s var(--ease);
+}
+.core-core::after{
+  content:'';
+  position:absolute; inset:14%;
+  border-radius:50%;
+  background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.9), rgba(255,255,255,0) 60%);
+  mix-blend-mode: screen;
+}
+
+@keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes corePulse{
+  0%,100%{ transform:scale(1); filter:brightness(1); }
+  50%{ transform:scale(1.06); filter:brightness(1.18); }
+}
+
+/* ---------- Waveform (speaking state) ---------- */
+.waveform{
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  gap:3px;
+  opacity:0; transition:opacity .4s var(--ease);
+  pointer-events:none;
+}
+.waveform-stick{
+  position:absolute; top:50%; left:50%;
+  width:0; height:0;
+}
+.waveform-stick span{
+  display:block; width:3px; border-radius:3px;
+  background:linear-gradient(180deg, var(--teal), var(--violet));
+  height:6px;
+  transition: height .09s linear;
+  transform: translateX(-50%);
+}
+
+/* ---------- State-driven behaviour ---------- */
+.core-wrap[data-state="idle"] .ring--outer,
+.core-wrap[data-state="idle"] .ring--mid,
+.core-wrap[data-state="idle"] .ring--inner,
+.core-wrap[data-state="idle"] .orbit{ animation-play-state: running; }
+
+.core-wrap[data-state="listening"] .core-core{
+  box-shadow:
+    0 0 46px 10px var(--teal-soft),
+    0 0 100px 26px rgba(47,232,214,.22),
+    inset 0 0 30px rgba(255,255,255,.3);
+  animation-duration: 1.5s;
+}
+.core-wrap[data-state="listening"] .ring--inner{ border-color:var(--teal-soft); }
+.core-wrap[data-state="listening"] .ring--outer,
+.core-wrap[data-state="listening"] .ring--mid{ animation-duration: 10s; }
+
+.core-wrap[data-state="thinking"] .ring--outer{ animation-duration: 6s; }
+.core-wrap[data-state="thinking"] .ring--mid{ animation-duration: 4s; }
+.core-wrap[data-state="thinking"] .ring--inner{ animation-duration: 2.4s; }
+.core-wrap[data-state="thinking"] .orbit{ animation-duration: 2.6s; }
+.core-wrap[data-state="thinking"] .orbit--b{ animation-duration: 1.8s; }
+.core-wrap[data-state="thinking"] .core-core{ animation-duration: 1.1s; }
+
+.core-wrap[data-state="speaking"] .waveform{ opacity:1; }
+.core-wrap[data-state="speaking"] .core-core{
+  box-shadow:
+    0 0 50px 12px var(--violet-soft),
+    0 0 110px 30px rgba(155,123,255,.25),
+    inset 0 0 30px rgba(255,255,255,.3);
+}
+
+.core-wrap[data-state="asleep"] .ring--outer,
+.core-wrap[data-state="asleep"] .ring--mid,
+.core-wrap[data-state="asleep"] .ring--inner,
+.core-wrap[data-state="asleep"] .orbit{ animation-play-state: paused; opacity:.35; }
+.core-wrap[data-state="asleep"] .core-core{ animation-duration:6s; filter:brightness(.55) saturate(.6); }
+
+/* ---------- Status text ---------- */
+.status{
+  margin-top:26px;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+.status-text{
+  font-family:var(--font-mono);
+  font-size:12px; letter-spacing:0.28em; text-transform:uppercase;
+  color:var(--ink-dim);
+  transition: color .3s var(--ease);
+}
+.status[data-state="listening"] .status-text{ color:var(--teal); }
+.status[data-state="thinking"] .status-text{ color:var(--violet); }
+.status[data-state="speaking"] .status-text{ color:#fff; }
+
+.caption{
+  max-width:340px;
+  text-align:center;
+  font-size:15px;
+  line-height:1.5;
+  color:var(--ink);
+  min-height:24px;
+  font-weight:300;
+  padding:0 10px;
+}
+.caption .who{
+  display:block;
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  letter-spacing:.18em;
+  color:var(--ink-faint);
+  margin-bottom:4px;
+  text-transform:uppercase;
+}
+
+/* ---------- Bottom controls ---------- */
+.controls{
+  flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; gap:22px;
+  padding:14px 20px max(22px, env(safe-area-inset-bottom));
+}
+.ctrl-btn{
+  width:48px; height:48px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color:var(--ink-dim);
+  cursor:pointer;
+  transition: all .25s var(--ease);
+}
+.ctrl-btn svg{ width:19px; height:19px; }
+.ctrl-btn:active{ transform:scale(0.9); }
+.ctrl-btn.muted{ color:var(--danger); border-color: rgba(255,107,125,.35); }
+
+.mic-btn{
+  position:relative;
+  width:70px; height:70px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background: linear-gradient(160deg, #1a1330, #0c0e18);
+  border:1px solid var(--violet-soft);
+  color:#fff;
+  cursor:pointer;
+  box-shadow: 0 0 24px rgba(155,123,255,.25), inset 0 0 12px rgba(155,123,255,.15);
+  transition: all .3s var(--ease);
+}
+.mic-btn svg{ width:26px; height:26px; position:relative; z-index:2; }
+.mic-btn::before{
+  content:'';
+  position:absolute; inset:-8px; border-radius:50%;
+  border:1px solid var(--violet-soft);
+  opacity:0;
+  transition: opacity .3s var(--ease);
+}
+.mic-btn.on{
+  border-color: var(--teal-soft);
+  box-shadow: 0 0 30px rgba(47,232,214,.4), inset 0 0 14px rgba(47,232,214,.2);
+  color:var(--teal);
+}
+.mic-btn.on::before{ opacity:1; animation: ripple 1.6s ease-out infinite; }
+@keyframes ripple{
+  0%{ transform:scale(1); opacity:.7; }
+  100%{ transform:scale(1.55); opacity:0; }
+}
+.mic-btn:active{ transform:scale(0.94); }
+
+/* ---------- Transcript panel ---------- */
+.transcript-panel{
+  position:fixed; left:0; right:0; bottom:0; z-index:20;
+  height:62dvh;
+  background: linear-gradient(180deg, rgba(10,12,20,.7), rgba(6,7,13,.96));
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top:1px solid var(--panel-border);
+  border-radius:22px 22px 0 0;
+  transform: translateY(100%);
+  transition: transform .45s var(--ease);
+  display:flex; flex-direction:column;
+  box-shadow: 0 -20px 60px rgba(0,0,0,.5);
+}
+.transcript-panel.open{ transform: translateY(0); }
+.panel-handle{
+  width:36px; height:4px; border-radius:4px;
+  background:var(--ink-faint); opacity:.5;
+  margin:12px auto 6px;
+}
+.panel-title{
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--ink-dim);
+  text-align:center; padding-bottom:12px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.panel-body{
+  flex:1; overflow-y:auto; padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:12px;
+  -webkit-overflow-scrolling:touch;
+}
+.msg{
+  max-width:82%;
+  padding:10px 14px;
+  border-radius:16px;
+  font-size:14px; line-height:1.45;
+  animation: msgIn .3s var(--ease);
+}
+@keyframes msgIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+.msg.user{
+  align-self:flex-end;
+  background: linear-gradient(135deg, rgba(155,123,255,.28), rgba(155,123,255,.12));
+  border:1px solid var(--violet-soft);
+  border-bottom-right-radius:4px;
+}
+.msg.ai{
+  align-self:flex-start;
+  background: rgba(47,232,214,.08);
+  border:1px solid var(--teal-soft);
+  border-bottom-left-radius:4px;
+}
+.msg .tag{
+  display:block; font-family:var(--font-mono); font-size:9px; letter-spacing:.14em;
+  color:var(--ink-faint); margin-bottom:3px; text-transform:uppercase;
+}
+
+/* ---------- Settings panel ---------- */
+.settings-panel{
+  position:fixed; top:0; right:0; z-index:30;
+  width:min(86vw, 340px); height:100dvh;
+  background: linear-gradient(180deg, rgba(10,12,20,.85), rgba(6,7,13,.97));
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-left:1px solid var(--panel-border);
+  transform: translateX(100%);
+  transition: transform .4s var(--ease);
+  padding: max(20px, env(safe-area-inset-top)) 20px 20px;
+  overflow-y:auto;
+}
+.settings-panel.open{ transform:translateX(0); }
+.settings-head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:22px;
+}
+.settings-head h2{
+  font-family:var(--font-display); font-size:16px; letter-spacing:.14em; font-weight:600;
+}
+.field{ margin-bottom:22px; }
+.field label{
+  display:flex; justify-content:space-between;
+  font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em;
+  color:var(--ink-dim); text-transform:uppercase; margin-bottom:10px;
+}
+.field label span.val{ color:var(--teal); }
+select, input[type=range]{
+  width:100%;
+}
+select{
+  background: var(--panel); color:var(--ink);
+  border:1px solid var(--panel-border); border-radius:10px;
+  padding:10px 12px; font-family:var(--font-ui); font-size:13px;
+  appearance:none; -webkit-appearance:none;
+}
+input[type=range]{
+  -webkit-appearance:none; height:4px; border-radius:2px;
+  background: linear-gradient(90deg, var(--violet), var(--teal));
+  outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:#fff; box-shadow:0 0 8px rgba(255,255,255,.6);
+  cursor:pointer;
+}
+.toggle-row{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 0; border-top:1px solid rgba(255,255,255,.06);
+}
+.toggle-row span{ font-size:13px; color:var(--ink); }
+.switch{
+  width:42px; height:24px; border-radius:20px;
+  background:rgba(255,255,255,.1); position:relative; cursor:pointer;
+  border:1px solid var(--panel-border);
+  transition: background .25s var(--ease);
+}
+.switch::after{
+  content:''; position:absolute; top:2px; left:2px;
+  width:18px; height:18px; border-radius:50%; background:#fff;
+  transition: transform .25s var(--ease);
+}
+.switch.on{ background: rgba(47,232,214,.35); }
+.switch.on::after{ transform:translateX(18px); }
+
+.hint-block{
+  margin-top:8px; padding:14px; border-radius:12px;
+  background: rgba(155,123,255,.06); border:1px solid var(--panel-border);
+  font-size:11.5px; line-height:1.6; color:var(--ink-dim);
+}
+.hint-block b{ color:var(--ink); }
+
+.scrim{
+  position:fixed; inset:0; z-index:15; background:rgba(0,0,0,.001);
+  display:none;
+}
+.scrim.show{ display:block; }
+
+/* ---------- Error banner ---------- */
+.banner{
+  position:fixed; top:0; left:0; right:0; z-index:50;
+  padding: max(14px, env(safe-area-inset-top)) 18px 12px;
+  background: linear-gradient(180deg, rgba(255,107,125,.16), transparent);
+  border-bottom:1px solid rgba(255,107,125,.3);
+  color:#ffd7dc; font-size:12.5px; text-align:center;
+  transform:translateY(-100%);
+  transition: transform .35s var(--ease);
+}
+.banner.show{ transform:translateY(0); }
+
+/* ---------- Scrollbars ---------- */
+.panel-body::-webkit-scrollbar, .settings-panel::-webkit-scrollbar{ width:4px; }
+.panel-body::-webkit-scrollbar-thumb, .settings-panel::-webkit-scrollbar-thumb{
+  background: var(--violet-soft); border-radius:4px;
+}
+
+@media (max-width:380px){
+  .brand .mark{ font-size:19px; letter-spacing:.26em; }
+  .core-wrap{ width:78vw; height:78vw; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.15s !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="hud-grid"></div>
+<div class="hud-vignette"></div>
+<div class="hud-noise"></div>
+
+<div class="banner" id="banner"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">MYTHOS</div>
+      <div class="tagline">your intelligence. reimagined.</div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <!-- STAGE -->
+  <main class="stage">
+    <div class="core-wrap" id="coreWrap" data-state="idle">
+      <div class="ring ring--outer"></div>
+      <div class="ticks" id="ticks"></div>
+      <div class="ring ring--mid"></div>
+      <div class="ring ring--inner"></div>
+
+      <div class="orbit orbit--c"><div class="particle"></div></div>
+      <div class="orbit orbit--a"><div class="particle"></div></div>
+      <div class="orbit orbit--b"><div class="particle"></div></div>
+
+      <div class="core-core"></div>
+
+      <div class="waveform" id="waveform"></div>
+    </div>
+
+    <div class="status" id="statusWrap" data-state="idle">
+      <div class="status-text" id="statusText">MYTHOS ONLINE</div>
+      <div class="caption" id="caption">
+        <span class="who">SYSTEM</span>
+        Tap the core to begin. Say &ldquo;Hello Mythos&rdquo;.
+      </div>
+    </div>
+  </main>
+
+  <!-- CONTROLS -->
+  <footer class="controls">
+    <button class="ctrl-btn" id="transcriptBtn" aria-label="Transcript">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+
+    <button class="mic-btn" id="micBtn" aria-label="Toggle microphone">
+      <svg id="micIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+
+    <button class="ctrl-btn" id="muteBtn" aria-label="Mute voice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    </button>
+  </footer>
+</div>
+
+<!-- TRANSCRIPT PANEL -->
+<div class="scrim" id="scrim"></div>
+<div class="transcript-panel" id="transcriptPanel">
+  <div class="panel-handle"></div>
+  <div class="panel-title">Conversation Log</div>
+  <div class="panel-body" id="panelBody"></div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-head">
+    <h2>Configuration</h2>
+    <button class="icon-btn" id="closeSettings" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="field">
+    <label>Voice <span class="val" id="voiceLabel"></span></label>
+    <select id="voiceSelect"></select>
+  </div>
+
+  <div class="field">
+    <label>Recognition language <span class="val" id="langLabel">EN-US</span></label>
+    <select id="langSelect">
+      <option value="en-US">English (US)</option>
+      <option value="en-IN">English (India)</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="en-GB">English (UK)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Speech rate <span class="val" id="rateLabel">1.0x</span></label>
+    <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1">
+  </div>
+
+  <div class="field">
+    <label>Pitch <span class="val" id="pitchLabel">1.0</span></label>
+    <input type="range" id="pitchRange" min="0" max="2" step="0.1" value="1">
+  </div>
+
+  <div class="field">
+    <label>Volume <span class="val" id="volLabel">100%</span></label>
+    <input type="range" id="volRange" min="0" max="1" step="0.05" value="1">
+  </div>
+
+  <div class="toggle-row">
+    <span>Mute voice output</span>
+    <div class="switch" id="muteSwitch"></div>
+  </div>
+  <div class="toggle-row">
+    <span>Continuous listening</span>
+    <div class="switch" id="continuousSwitch"></div>
+  </div>
+
+  <div class="hint-block">
+    <b>Try saying:</b> "Hello Mythos" · "What time is it?" · "Open YouTube" · "Search for neural interfaces" · "Tell me a joke" · "Who are you?" · "Go to sleep"
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   MYTHOS — Voice Assistant Engine
+   Pure HTML/CSS/JS. No backend, no API keys, no external libs.
+
+   Structure:
+   1. State machine (idle / listening / thinking / speaking / asleep)
+   2. Speech recognition (Web Speech API)
+   3. Speech synthesis (speechSynthesis)
+   4. Local command/response engine  <-- swap getResponse() for a real
+      AI API call later (see comment inside that function)
+   5. UI wiring (core visuals, transcript, settings)
+   ================================================================ */
+
+(function(){
+  "use strict";
+
+  /* ---------------- DOM refs ---------------- */
+  const coreWrap      = document.getElementById('coreWrap');
+  const statusWrap     = document.getElementById('statusWrap');
+  const statusText     = document.getElementById('statusText');
+  const caption        = document.getElementById('caption');
+  const micBtn         = document.getElementById('micBtn');
+  const muteBtn        = document.getElementById('muteBtn');
+  const transcriptBtn  = document.getElementById('transcriptBtn');
+  const transcriptPanel= document.getElementById('transcriptPanel');
+  const panelBody      = document.getElementById('panelBody');
+  const scrim          = document.getElementById('scrim');
+  const settingsBtn    = document.getElementById('settingsBtn');
+  const closeSettings  = document.getElementById('closeSettings');
+  const settingsPanel  = document.getElementById('settingsPanel');
+  const voiceSelect    = document.getElementById('voiceSelect');
+  const voiceLabel     = document.getElementById('voiceLabel');
+  const langSelect     = document.getElementById('langSelect');
+  const langLabel      = document.getElementById('langLabel');
+  const rateRange      = document.getElementById('rateRange');
+  const rateLabel      = document.getElementById('rateLabel');
+  const pitchRange     = document.getElementById('pitchRange');
+  const pitchLabel     = document.getElementById('pitchLabel');
+  const volRange       = document.getElementById('volRange');
+  const volLabel       = document.getElementById('volLabel');
+  const muteSwitch     = document.getElementById('muteSwitch');
+  const continuousSwitch = document.getElementById('continuousSwitch');
+  const banner         = document.getElementById('banner');
+  const waveform        = document.getElementById('waveform');
+  const ticksWrap        = document.getElementById('ticks');
+
+  /* ---------------- Build decorative elements ---------------- */
+  // Astrolabe tick marks
+  for(let i=0;i<48;i++){
+    const t = document.createElement('i');
+    t.style.transform = `rotate(${i*(360/48)}deg)`;
+    if(i%6===0){ t.style.height='12px'; t.style.opacity='.85'; }
+    ticksWrap.appendChild(t);
+  }
+  // Waveform bars — each is a static rotated/positioned wrapper (set once)
+  // containing an inner <span> whose height alone animates. Keeping rotation
+  // and height on separate elements avoids CSS transform/height conflicts.
+  const BAR_COUNT = 28;
+  const bars = []; // inner spans, height is what gets animated
+  const stickWrappers = [];
+  for(let i=0;i<BAR_COUNT;i++){
+    const wrap = document.createElement('div');
+    wrap.className = 'waveform-stick';
+    wrap.dataset.angle = (i / BAR_COUNT) * 360;
+    const inner = document.createElement('span');
+    wrap.appendChild(inner);
+    waveform.appendChild(wrap);
+    bars.push(inner);
+    stickWrappers.push(wrap);
+  }
+  function layoutWaveform(){
+    const size = coreWrap.getBoundingClientRect().width || 300;
+    const radius = size * 0.46;
+    stickWrappers.forEach(w => {
+      const angle = w.dataset.angle;
+      w.style.transform = `rotate(${angle}deg) translateY(-${radius}px)`;
+    });
+  }
+  layoutWaveform();
+  window.addEventListener('resize', layoutWaveform);
+
+  /* ---------------- State machine ---------------- */
+  const STATES = ['idle','listening','thinking','speaking','asleep'];
+  let state = 'idle';
+
+  function setState(next, text){
+    if(!STATES.includes(next)) return;
+    state = next;
+    coreWrap.dataset.state = next;
+    statusWrap.dataset.state = next;
+    const labels = {
+      idle: 'MYTHOS ONLINE',
+      listening: 'LISTENING…',
+      thinking: 'PROCESSING…',
+      speaking: 'MYTHOS SPEAKING…',
+      asleep: 'MYTHOS DORMANT'
+    };
+    statusText.textContent = text || labels[next];
+    micBtn.classList.toggle('on', next === 'listening');
+  }
+
+  function setCaption(who, text){
+    caption.innerHTML = `<span class="who">${who}</span>${text}`;
+  }
+
+  /* ---------------- Transcript log ---------------- */
+  function logMessage(role, text){
+    const div = document.createElement('div');
+    div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+    div.innerHTML = `<span class="tag">${role === 'user' ? 'You' : 'Mythos'}</span>${escapeHtml(text)}`;
+    panelBody.appendChild(div);
+    panelBody.scrollTop = panelBody.scrollHeight;
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  /* ---------------- Banner (errors) ---------------- */
+  let bannerTimer;
+  function showBanner(msg, ms=4200){
+    banner.textContent = msg;
+    banner.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(()=>banner.classList.remove('show'), ms);
+  }
+
+  /* ================================================================
+     SPEECH SYNTHESIS
+     ================================================================ */
+  const synth = window.speechSynthesis;
+  let voices = [];
+  let selectedVoice = null;
+  let muted = false;
+
+  function loadVoices(){
+    voices = synth.getVoices();
+    if(!voices.length) return;
+    voiceSelect.innerHTML = '';
+    voices.forEach((v, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSelect.appendChild(opt);
+    });
+
+    // Prefer a natural-sounding English voice, fall back gracefully
+    const preferredOrder = [
+      v => /en-US/i.test(v.lang) && /Google|Natural|Female/i.test(v.name),
+      v => /en-IN/i.test(v.lang),
+      v => /en-GB/i.test(v.lang),
+      v => /^en/i.test(v.lang),
+      v => /hi-IN/i.test(v.lang),
+      () => true
+    ];
+    let chosen = null;
+    for(const test of preferredOrder){
+      chosen = voices.find(test);
+      if(chosen) break;
+    }
+    if(chosen){
+      selectedVoice = chosen;
+      voiceSelect.value = voices.indexOf(chosen);
+    }
+    voiceLabel.textContent = selectedVoice ? selectedVoice.name.split(' ')[0] : '';
+  }
+  synth.onvoiceschanged = loadVoices;
+  loadVoices();
+
+  voiceSelect.addEventListener('change', () => {
+    selectedVoice = voices[voiceSelect.value];
+    voiceLabel.textContent = selectedVoice ? selectedVoice.name.split(' ')[0] : '';
+  });
+
+  let waveformPulse = null;
+  function animateWaveformLive(){
+    // Randomize bar heights continuously while speaking, for an "alive" feel
+    clearInterval(waveformPulse);
+    waveformPulse = setInterval(()=>{
+      bars.forEach(b=>{
+        const h = 6 + Math.random()*30;
+        b.style.height = h+'px';
+      });
+    }, 110);
+  }
+  function stopWaveformLive(){
+    clearInterval(waveformPulse);
+    bars.forEach(b=> b.style.height = '6px');
+  }
+
+  function speak(text){
+    if(!text) return;
+    logMessage('assistant', text);
+    setCaption('MYTHOS', text);
+
+    if(muted || !('speechSynthesis' in window)){
+      // Still simulate the speaking animation briefly so UI feels responsive
+      setState('speaking');
+      animateWaveformLive();
+      setTimeout(()=>{ stopWaveformLive(); returnToReady(); }, Math.min(1600, 500 + text.length*30));
+      return;
+    }
+
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    if(selectedVoice) utter.voice = selectedVoice;
+    utter.rate = parseFloat(rateRange.value);
+    utter.pitch = parseFloat(pitchRange.value);
+    utter.volume = parseFloat(volRange.value);
+
+    utter.onstart = () => { setState('speaking'); animateWaveformLive(); };
+    utter.onboundary = () => {
+      // subtle "life" pulse on word boundaries
+      coreWrap.querySelector('.core-core').style.transform = 'scale(1.1)';
+      setTimeout(()=>{ coreWrap.querySelector('.core-core').style.transform=''; }, 120);
+    };
+    utter.onend = () => { stopWaveformLive(); returnToReady(); };
+    utter.onerror = () => { stopWaveformLive(); returnToReady(); };
+
+    synth.speak(utter);
+  }
+
+  function stopSpeaking(){
+    synth.cancel();
+    stopWaveformLive();
+  }
+
+  function returnToReady(){
+    if(state !== 'asleep') setState('idle');
+  }
+
+  /* ================================================================
+     SPEECH RECOGNITION
+     ================================================================ */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let listening = false;
+  let manuallyStoped = false;
+
+  function initRecognition(){
+    if(!SR){
+      showBanner('Speech recognition isn\'t supported in this browser. Try Chrome on Android.');
+      return null;
+    }
+    const r = new SR();
+    r.continuous = false;
+    r.interimResults = true;
+    r.lang = langSelect.value;
+
+    r.onstart = () => { listening = true; setState('listening'); setCaption('SYSTEM','Go ahead, I\'m listening.'); };
+
+    r.onresult = (e) => {
+      let interim = '', final = '';
+      for(let i=e.resultIndex; i<e.results.length; i++){
+        const t = e.results[i][0].transcript;
+        if(e.results[i].isFinal) final += t; else interim += t;
+      }
+      if(interim) setCaption('YOU', interim);
+      if(final){
+        setCaption('YOU', final);
+        logMessage('user', final);
+        handleUtterance(final.trim());
+      }
+    };
+
+    r.onerror = (e) => {
+      listening = false;
+      if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+        showBanner('Microphone access denied. Enable it in your browser settings to talk to Mythos.');
+      } else if(e.error === 'no-speech'){
+        // silent — just return to idle
+      } else {
+        showBanner('Voice input error: ' + e.error);
+      }
+      if(state === 'listening') setState('idle');
+    };
+
+    r.onend = () => {
+      listening = false;
+      if(continuousSwitch.classList.contains('on') && !manuallyStoped && state !== 'asleep' && state !== 'speaking' && state !== 'thinking'){
+        try{ r.start(); }catch(_e){}
+      } else if(state === 'listening'){
+        setState('idle');
+      }
+    };
+
+    return r;
+  }
+
+  function startListening(){
+    if(state === 'speaking') stopSpeaking();
+    if(state === 'asleep') setState('idle');
+    if(!recognition) recognition = initRecognition();
+    if(!recognition) return;
+    recognition.lang = langSelect.value;
+    manuallyStoped = false;
+    try{ recognition.start(); }
+    catch(_e){ /* already started */ }
+  }
+
+  function stopListening(){
+    manuallyStoped = true;
+    if(recognition) recognition.stop();
+    setState('idle');
+  }
+
+  micBtn.addEventListener('click', () => {
+    if(listening) stopListening();
+    else startListening();
+  });
+
+  /* ================================================================
+     COMMAND / RESPONSE ENGINE
+     Local, rule-based responses. Structured so a real AI backend
+     can be dropped in later — just replace the body of getResponse()
+     with a fetch() call to your API and keep the same return shape:
+     { text: string, action?: function }
+     ================================================================ */
+
+  function getResponse(raw){
+    const input = raw.toLowerCase().trim();
+
+    const jokes = [
+      "I asked the neural net for a joke. It replied with a segmentation fault. That's comedy in 2045.",
+      "Why did the android cross the road? To recalibrate on the other side.",
+      "I have a joke about time travel, but you didn't like it yet.",
+      "There are 10 kinds of people: those who understand binary, and those who don't."
+    ];
+
+    if(/^(hi|hello|hey)( mythos)?/.test(input)){
+      return { text: "Hello. Mythos is online and listening." };
+    }
+    if(/what('s| is) the time|what time is it/.test(input)){
+      const t = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      return { text: `It's ${t}.` };
+    }
+    if(/what('s| is) (today'?s date|the date)|what day is it/.test(input)){
+      const d = new Date().toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+      return { text: `Today is ${d}.` };
+    }
+    if(/open google/.test(input)){
+      return { text: "Opening Google.", action: () => window.open('https://www.google.com','_blank') };
+    }
+    if(/open youtube/.test(input)){
+      return { text: "Opening YouTube.", action: () => window.open('https://www.youtube.com','_blank') };
+    }
+    if(/^search (for|)\s*(.+)/.test(input)){
+      const m = input.match(/^search (?:for\s*)?(.+)/);
+      const q = m ? m[1].trim() : '';
+      if(q){
+        return {
+          text: `Searching for ${q}.`,
+          action: () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank')
+        };
+      }
+      return { text: "What would you like me to search for?" };
+    }
+    if(/tell me a joke|make me laugh/.test(input)){
+      return { text: jokes[Math.floor(Math.random()*jokes.length)] };
+    }
+    if(/who are you|what are you/.test(input)){
+      return { text: "I'm Mythos — a voice interface built entirely in your browser. No servers, no cloud AI, just local logic and speech synthesis." };
+    }
+    if(/stop speaking|be quiet|silence/.test(input)){
+      stopSpeaking();
+      return { text: "" }; // no verbal reply
+    }
+    if(/go to sleep|sleep now|shut down|goodbye mythos/.test(input)){
+      return { text: "Entering standby. Say my name to wake me.", action: () => setTimeout(()=>setState('asleep'), 50) };
+    }
+    if(/wake up|mythos wake/.test(input)){
+      return { text: "Systems restored. I'm here." };
+    }
+    if(/thank you|thanks/.test(input)){
+      return { text: "Always." };
+    }
+    if(/how are you/.test(input)){
+      return { text: "Running at full capacity, thank you for asking." };
+    }
+
+    // -------------------------------------------------------------
+    // FUTURE: plug a real AI API here. Example shape:
+    //
+    // async function getAIResponse(input){
+    //   const res = await fetch('https://your-api.example.com/chat', {
+    //     method:'POST',
+    //     headers:{'Content-Type':'application/json'},
+    //     body: JSON.stringify({ message: input })
+    //   });
+    //   const data = await res.json();
+    //   return { text: data.reply };
+    // }
+    // -------------------------------------------------------------
+
+    return { text: "I heard you, but I don't have a response mapped for that yet. Try asking me the time, to open a site, or to tell a joke." };
+  }
+
+  function handleUtterance(text){
+    if(!text) return;
+    setState('thinking');
+    // Simulated processing delay for a "cinematic" feel
+    const delay = 550 + Math.random()*500;
+    setTimeout(() => {
+      const { text: reply, action } = getResponse(text);
+      if(action) action();
+      if(reply) speak(reply);
+      else returnToReady();
+    }, delay);
+  }
+
+  // Tap the core itself to start listening
+  coreWrap.addEventListener('click', () => {
+    if(state === 'idle' || state === 'asleep') startListening();
+  });
+
+  /* ================================================================
+     UI WIRING — panels, toggles, settings
+     ================================================================ */
+  function openPanel(){ transcriptPanel.classList.add('open'); scrim.classList.add('show'); }
+  function closePanel(){ transcriptPanel.classList.remove('open'); scrim.classList.remove('show'); settingsPanel.classList.remove('open'); }
+
+  transcriptBtn.addEventListener('click', () => {
+    transcriptPanel.classList.contains('open') ? closePanel() : openPanel();
+  });
+  scrim.addEventListener('click', closePanel);
+
+  settingsBtn.addEventListener('click', () => { settingsPanel.classList.add('open'); scrim.classList.add('show'); });
+  closeSettings.addEventListener('click', closePanel);
+
+  rateRange.addEventListener('input', () => rateLabel.textContent = parseFloat(rateRange.value).toFixed(1)+'x');
+  pitchRange.addEventListener('input', () => pitchLabel.textContent = parseFloat(pitchRange.value).toFixed(1));
+  volRange.addEventListener('input', () => volLabel.textContent = Math.round(volRange.value*100)+'%');
+  langSelect.addEventListener('change', () => { langLabel.textContent = langSelect.options[langSelect.selectedIndex].value.toUpperCase(); if(recognition) recognition.lang = langSelect.value; });
+
+  muteSwitch.addEventListener('click', () => {
+    muted = !muted;
+    muteSwitch.classList.toggle('on', muted);
+    muteBtn.classList.toggle('muted', muted);
+    if(muted) stopSpeaking();
+  });
+  muteBtn.addEventListener('click', () => muteSwitch.click());
+
+  continuousSwitch.addEventListener('click', () => continuousSwitch.classList.toggle('on'));
+
+  /* ---------------- Boot ---------------- */
+  if(!SR){
+    showBanner('This browser has limited voice support. For the full experience, use Chrome on Android or desktop.', 6000);
+  }
+  setState('idle');
+  setCaption('SYSTEM', 'Tap the core to begin. Say &ldquo;Hello Mythos&rdquo;.');
+
+})();
+</script>
+</body>
+</html>
